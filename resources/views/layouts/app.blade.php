@@ -20,6 +20,14 @@
             </div>
         </div>
 
+        @auth
+            <div class="user-box">
+                <div class="small text-white-50">Login sebagai</div>
+                <div class="fw-bold">{{ auth()->user()->name }}</div>
+                <div class="small text-white-50">{{ auth()->user()->toko->nama_toko ?? 'Semua Toko' }}</div>
+            </div>
+        @endauth
+
         <nav class="nav flex-column sidebar-nav">
             <a href="{{ route('dashboard') }}" class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
             <a href="{{ route('prediksi.create') }}" class="nav-link {{ request()->routeIs('prediksi.*') ? 'active' : '' }}"><i class="bi bi-cpu"></i> Prediksi Restock</a>
@@ -38,7 +46,14 @@
                 <h1 class="page-title">@yield('page_title', 'Dashboard')</h1>
                 <p class="page-subtitle mb-0">@yield('page_subtitle', 'Sistem prediksi restock barang menggunakan metode Fuzzy Mamdani.')</p>
             </div>
-            <div class="topbar-badge">{{ now()->format('d M Y') }}</div>
+            <div class="topbar-actions">
+                <div class="topbar-badge"><i class="bi bi-shop"></i> {{ auth()->user()->toko->nama_toko ?? 'Admin' }}</div>
+                <div class="topbar-badge">{{ now()->format('d M Y') }}</div>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button class="btn btn-outline-danger rounded-pill"><i class="bi bi-box-arrow-right"></i> Logout</button>
+                </form>
+            </div>
         </div>
 
         @if(session('success'))

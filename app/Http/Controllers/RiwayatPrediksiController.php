@@ -12,7 +12,8 @@ class RiwayatPrediksiController extends Controller
         $keyword = $request->query('q');
         $periode = $request->query('periode');
 
-        $riwayat = RiwayatPrediksi::with('barang')
+        $riwayat = $this->filterRiwayatByToko(RiwayatPrediksi::query())
+            ->with('barang.toko')
             ->when($keyword, function ($query) use ($keyword) {
                 $query->whereHas('barang', function ($barang) use ($keyword) {
                     $barang->where('nama_barang', 'like', "%{$keyword}%");
@@ -28,12 +29,14 @@ class RiwayatPrediksiController extends Controller
 
     public function show(RiwayatPrediksi $riwayat)
     {
-        $riwayat->load('barang', 'stokPeriode');
+        $this->ensureRiwayatAllowed($riwayat);
+        $riwayat->load('barang.toko', 'stokPeriode');
         return view('prediksi.hasil', compact('riwayat'));
     }
 
     public function destroy(RiwayatPrediksi $riwayat)
     {
+        $this->ensureRiwayatAllowed($riwayat);
         $riwayat->delete();
         return redirect()->route('riwayat.index')->with('success', 'Riwayat prediksi berhasil dihapus.');
     }

@@ -12,7 +12,7 @@ class PrediksiController extends Controller
 {
     public function create()
     {
-        $barang = Barang::orderBy('nama_barang')->get();
+        $barang = $this->filterBarangByToko(Barang::query())->orderBy('nama_barang')->get();
         $periodeDefault = now()->format('Y-m');
 
         return view('prediksi.input', compact('barang', 'periodeDefault'));
@@ -27,6 +27,7 @@ class PrediksiController extends Controller
         ]);
 
         $barang = Barang::findOrFail($data['id_barang']);
+        $this->ensureBarangAllowed($barang);
         $periode = $data['periode_bulan'];
 
         // Penjualan diambil dari total barang keluar pada periode bulan yang dipilih.
@@ -76,7 +77,8 @@ class PrediksiController extends Controller
 
     public function hasil(RiwayatPrediksi $riwayat)
     {
-        $riwayat->load('barang', 'stokPeriode');
+        $this->ensureRiwayatAllowed($riwayat);
+        $riwayat->load('barang.toko', 'stokPeriode');
         return view('prediksi.hasil', compact('riwayat'));
     }
 
@@ -88,6 +90,7 @@ class PrediksiController extends Controller
         ]);
 
         $barang = Barang::findOrFail($request->id_barang);
+        $this->ensureBarangAllowed($barang);
         $periode = $request->query('periode_bulan', now()->format('Y-m'));
 
         $records = StokPeriode::where('id_barang', $barang->id_barang)

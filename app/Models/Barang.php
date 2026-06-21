@@ -10,11 +10,17 @@ class Barang extends Model
     protected $primaryKey = 'id_barang';
 
     protected $fillable = [
+        'toko_id',
         'nama_barang',
         'kategori',
         'stok',
         'harga',
     ];
+
+    public function toko()
+    {
+        return $this->belongsTo(Toko::class, 'toko_id', 'id_toko');
+    }
 
     public function stokPeriode()
     {

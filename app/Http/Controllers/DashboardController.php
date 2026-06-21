@@ -12,14 +12,18 @@ class DashboardController extends Controller
     {
         $periodeIni = now()->format('Y-m');
 
+        $barangQuery = $this->filterBarangByToko(Barang::query());
+        $stokQuery = $this->filterStokByToko(StokPeriode::query());
+        $riwayatQuery = $this->filterRiwayatByToko(RiwayatPrediksi::query());
+
         return view('dashboard.index', [
-            'totalBarang' => Barang::count(),
-            'totalStok' => Barang::sum('stok'),
-            'totalPrediksi' => RiwayatPrediksi::count(),
+            'totalBarang' => (clone $barangQuery)->count(),
+            'totalStok' => (clone $barangQuery)->sum('stok'),
+            'totalPrediksi' => (clone $riwayatQuery)->count(),
             'periodeIni' => $periodeIni,
-            'totalKeluarBulanIni' => StokPeriode::where('periode_bulan', $periodeIni)->sum('barang_keluar'),
-            'riwayatTerbaru' => RiwayatPrediksi::with('barang')->latest('tanggal')->take(5)->get(),
-            'barangStokRendah' => Barang::orderBy('stok')->take(5)->get(),
+            'totalKeluarBulanIni' => (clone $stokQuery)->where('periode_bulan', $periodeIni)->sum('barang_keluar'),
+            'riwayatTerbaru' => (clone $riwayatQuery)->with('barang.toko')->latest('tanggal')->take(5)->get(),
+            'barangStokRendah' => (clone $barangQuery)->with('toko')->orderBy('stok')->take(5)->get(),
         ]);
     }
 }

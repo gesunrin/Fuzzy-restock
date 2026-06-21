@@ -14,7 +14,8 @@ class StokPeriodeController extends Controller
     {
         $periode = $request->query('periode', now()->format('Y-m'));
 
-        $stokPeriode = StokPeriode::with('barang')
+        $stokPeriode = $this->filterStokByToko(StokPeriode::query())
+            ->with('barang.toko')
             ->when($periode, fn ($query) => $query->where('periode_bulan', $periode))
             ->latest('tanggal')
             ->latest('id_stok')
@@ -28,7 +29,7 @@ class StokPeriodeController extends Controller
     {
         return view('stok.form', [
             'stok' => new StokPeriode(['tanggal' => now()->toDateString(), 'periode_bulan' => now()->format('Y-m')]),
-            'barang' => Barang::orderBy('nama_barang')->get(),
+            'barang' => $this->filterBarangByToko(Barang::query())->orderBy('nama_barang')->get(),
             'mode' => 'create',
         ]);
     }
@@ -42,8 +43,12 @@ class StokPeriodeController extends Controller
             'barang_keluar' => 'required|integer|min:0',
         ]);
 
+        $barangCheck = Barang::findOrFail($data['id_barang']);
+        $this->ensureBarangAllowed($barangCheck);
+
         DB::transaction(function () use ($data) {
             $barang = Barang::where('id_barang', $data['id_barang'])->lockForUpdate()->firstOrFail();
+            $this->ensureBarangAllowed($barang);
 
             $stokAwal = (int) $barang->stok;
             $stokAkhir = max(0, $stokAwal + (int) $data['barang_masuk'] - (int) $data['barang_keluar']);
@@ -67,18 +72,22 @@ class StokPeriodeController extends Controller
 
     public function edit(StokPeriode $stok)
     {
+        $this->ensureStokAllowed($stok);
         return redirect()->route('stok.index', ['periode' => $stok->periode_bulan])
             ->with('success', 'Data keluar-masuk dibuat sebagai riwayat/tracking, jadi tidak diedit langsung. Tambahkan transaksi baru jika ada perubahan stok.');
     }
 
     public function update(Request $request, StokPeriode $stok)
     {
+        $this->ensureStokAllowed($stok);
         return redirect()->route('stok.index', ['periode' => $stok->periode_bulan])
             ->with('success', 'Data keluar-masuk dibuat sebagai riwayat/tracking, jadi tidak diedit langsung. Tambahkan transaksi baru jika ada perubahan stok.');
     }
 
     public function destroy(StokPeriode $stok)
     {
+        $this->ensureStokAllowed($stok);
+
         $periode = $stok->periode_bulan;
         $idBarang = $stok->id_barang;
         $stok->delete();
